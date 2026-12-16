@@ -1,4 +1,6 @@
-# Kinetik
+<p align="center"><img src="assets/brand/kinetik-logo-512.png" width="112" alt="Kinetik logosu"></p>
+
+<h1 align="center">Kinetik</h1>
 
 8 servolu, 3D baskı robot kolu tarayıcıdan ya da masaüstü uygulamasından kontrol etmek için yapıldı. Eklemleri ayarlarsın, pozları kaydedersin ve hareket dizisini Arduino'ya oynatırsın. Ekrandaki 3D kol, gerçek kolun STL parçalarından oluşur ve her komutla birlikte hareket eder.
 
@@ -6,15 +8,15 @@
 
 ## İndir: Sürüm 1.0.0
 
-Masaüstü uygulaması [releases/v1.0.0](releases/v1.0.0) klasöründe.
+Exe'yi [GitHub Releases](https://github.com/Muhammedokbi/kol/releases/latest) sayfasından indir. Arduino kodu ve örnek dosya [releases/v1.0.0](releases/v1.0.0) klasöründe de var.
 
 | Dosya | Ne işe yarar |
 |---|---|
-| `Kinetik-v1.0.0.exe` | Windows uygulaması. Kurulum gerekmez, çift tıklayınca açılır. |
+| `Kinetik-v1.0.0.exe` | Windows uygulaması (13.6 MB). Kurulum gerekmez, çift tıklayınca açılır. |
 | `firmware/kinetik/kinetik.ino` | Arduino'ya yüklenecek hareket kodu (v4.0). |
 | `ornek-hareket-serisi.json` | Uygulamaya yüklenebilen örnek hareket dizisi. |
 
-Uygulama açılınca kendi penceresinde çalışır. Arduino bağlantısı için bilgisayarda Microsoft Edge veya Google Chrome bulunmalı. Windows 10 ve 11 ile birlikte Edge zaten gelir.
+Uygulama açılınca kendi penceresinde çalışır, pencereyi kapatınca kendisi de kapanır. Arduino bağlantısı için bilgisayarda Microsoft Edge veya Google Chrome bulunmalı. Windows 10 ve 11 ile birlikte Edge zaten gelir.
 
 Exe imzalı değil. Windows ilk açılışta "Bilinmeyen yayımcı" uyarısı gösterebilir. "Ek bilgi" ve ardından "Yine de çalıştır" ile açabilirsin.
 
@@ -94,6 +96,8 @@ Site sunucusuz çalışır. `index.html` dosyasını Edge veya Chrome ile açman
 | `assets/arm-model-data.js` | STL dosyalarından üretilmiş sıkıştırılmış model |
 | `assets/3DTasarim/` | Kolun STL parçaları |
 | `firmware/kinetik/` | Arduino kodu |
+| `desktop/` | Masaüstü uygulaması (Rust) |
+| `assets/brand/` | Logo ve exe ikonu |
 | `tools/` | Dönüştürme, görsel üretme ve sürüm derleme betikleri |
 
 STL dosyaları değişirse modeli, görselleri ve exe'yi şu komutlarla yeniden üret:
@@ -104,7 +108,7 @@ node tools/render/render-readme.js
 node tools/build-release.js
 ```
 
-Exe derlemek için Node.js 25.5 veya üstü gerekir.
+Exe derlemek için [Rust](https://rustup.rs) ve Node.js gerekir. Önce bir kez `npm install` çalıştır. Masaüstü uygulaması dış paket kullanmaz; site dosyaları derleme sırasında exe'nin içine gömülür. Derlenen exe depoya konmaz, her sürümde Releases sayfasına yüklenir.
 
 Bir eklem ekranda gerçek koldakinin tersine dönüyorsa `assets/arm-3d.js` içindeki `RIG` listesinde o eklemin `sign` değerini değiştir. Ağız ters çalışıyorsa aynı dosyadaki `GRIP` satırında `open` ve `close` değerlerini yer değiştir.
 
@@ -112,7 +116,8 @@ Bir eklem ekranda gerçek koldakinin tersine dönüyorsa `assets/arm-3d.js` içi
 
 ### 1.0.0
 
-- İlk masaüstü sürümü: tek dosyalık Windows uygulaması.
+- İlk masaüstü sürümü: Rust ile yazılmış, 13.6 MB'lık tek dosyalık Windows uygulaması.
+- Kinetik logosu: uygulama ikonu, site ve README.
 - Gerçek STL parçalarıyla 3D kol ön izlemesi.
 - Tek ekrana sığan arayüz: 3D sahne, eklemler ve hareket dizisi birlikte görünür.
 - Arduino hareket kodu v4.0: S-eğrisi hareket, titremesiz duruş, sıçramasız açılış, kalıcı ayarlar.

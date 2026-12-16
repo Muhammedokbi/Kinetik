@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Kinetik</title>
+  <rect width="64" height="64" rx="15" fill="#24272c"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="#3a3e45" stroke-width="1.5"/>
+  <path d="M20 13v38" stroke="#ecebe7" stroke-width="8" stroke-linecap="round"/>
+  <path d="M29 36.5L44.5 51" stroke="#ecebe7" stroke-width="8" stroke-linecap="round"/>
+  <path d="M22 32.5L41 16.4" stroke="#e2412c" stroke-width="8" stroke-linecap="round"/>
+  <path d="M43.2 6.6L38.4 10.7L45.6 19.3L50.4 15.2" fill="none" stroke="#e2412c" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="22" cy="32.5" r="6.2" fill="#24272c" stroke="#e2412c" stroke-width="3.6"/>
+  <circle cx="22" cy="32.5" r="1.9" fill="#ecebe7"/>
+</svg>

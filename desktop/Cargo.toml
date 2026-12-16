@@ -1,0 +1,17 @@
+[package]
+name = "kinetik"
+version = "1.0.0"
+edition = "2021"
+description = "Kinetik masaüstü uygulaması: 8 servolu robot kol kontrolü"
+publish = false
+
+[[bin]]
+name = "kinetik"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
