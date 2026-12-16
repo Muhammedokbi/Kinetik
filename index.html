@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1c1e22">
+  <title>ARM Studio | Robot Kol Kontrolü</title>
+  <link rel="stylesheet" href="assets/app.css?v=6">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 3v10M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-go" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 16 16"><path d="M13 8a5 5 0 0 1-8.8 3.2M3 8a5 5 0 0 1 8.8-3.2M12 2.5v2.6H9.4M4 13.5v-2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4zM9 2v3h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="app">
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#2d3137"/><path d="M8 27h18M17 27v-4" stroke="#e2412c" stroke-width="3" stroke-linecap="round"/><path d="M17 23l-3-9 7-5" fill="none" stroke="#ecebe7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="6" width="8" height="4.5" rx="1.2" fill="#ecebe7"/></svg>
+    <div><h1>ARM Studio</h1><p>8 servolu robot kol · poz ve hareket kontrolü</p></div>
+  </div>
+  <div class="connection">
+    <details class="pop" id="safety-pop">
+      <summary class="btn" title="Güvenli kullanım"><svg viewBox="0 0 16 16"><path d="M8 1.8 2.8 3.8v4c0 3 2.2 5.3 5.2 6.4 3-1.1 5.2-3.4 5.2-6.4v-4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 5.5v3.2M8 10.6v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Güvenlik</summary>
+      <div class="pop-body down"><p class="safety-text"><strong>Güvenli kullanım.</strong> Servoları Arduino'nun 5 V çıkışından değil, yeterli akım veren harici kaynaktan besle ve GND hatlarını ortakla. Yazılımsal durdurma USB bağlantısına bağlıdır; gerçek acil durumda enerjiyi kesen fiziksel anahtar kullan. Tarayıcıdan bağlanmak için Chrome/Edge ve HTTPS veya localhost gerekir.</p></div>
+    </details>
+    <span class="status" id="status"><i class="dot"></i><span>Bağlı değil</span></span>
+    <button class="btn primary" id="connect">Arduino'ya bağlan</button>
+    <button class="btn hidden" id="disconnect">Bağlantıyı kes</button>
+  </div>
+</header>
+
+<main class="layout">
+  <div class="main-col">
+    <section class="viewer" id="viewer" aria-label="3D kol ön izlemesi">
+      <div class="viewer-bar">
+        <div class="seg" role="group" aria-label="Kamera açısı">
+          <button type="button" data-view="iso" aria-pressed="true">3D</button>
+          <button type="button" data-view="front" aria-pressed="false">Ön</button>
+          <button type="button" data-view="side" aria-pressed="false">Yan</button>
+          <button type="button" data-view="top" aria-pressed="false">Üst</button>
+        </div>
+        <span class="live-chip" id="live-chip" title="Ön izleme sensör ölçümü değildir; gönderilen komut pozunu gösterir."><i class="dot"></i><span id="live-text">Yerel ön izleme</span></span>
+      </div>
+      <div class="viewer-foot">
+        <span class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Parçaya tıkla: eklemi seç</span>
+        <div class="focus-card" aria-live="polite"><span class="k" id="focus-key">Seçili eklem</span><span class="v"><span id="focus-name">Bir parçaya tıkla</span><b id="focus-angle"></b></span></div>
+      </div>
+    </section>
+
+    <section class="panel seq-panel" aria-labelledby="seq-title">
+      <div class="seq-tools">
+        <div class="seq-title"><h2 id="seq-title">Hareket dizisi</h2><span id="step-count">Henüz poz yok</span></div>
+        <button class="btn primary" id="record"><svg><use href="#i-plus"/></svg>Pozu kaydet</button>
+        <button class="btn" id="play"><svg><use href="#i-go"/></svg>Oynat</button>
+        <button class="btn danger" id="stop-play" disabled><svg><use href="#i-stop"/></svg>Durdur</button>
+        <span class="spacer"></span>
+        <label class="wait">Adım arası <input id="wait" type="number" min="0" max="10000" step="100" value="400" aria-label="Adım arası bekleme, milisaniye"> ms</label>
+        <details class="pop" id="file-menu">
+          <summary class="btn"><svg><use href="#i-file"/></svg>Dosya</summary>
+          <div class="pop-body up menu" role="menu">
+            <button type="button" id="export-json" role="menuitem">JSON olarak kaydet</button>
+            <button type="button" id="import-json" role="menuitem">JSON dosyası yükle</button>
+            <a href="examples/ornek-hareket-serisi.json" download role="menuitem">Örnek dosyayı indir</a>
+            <hr>
+            <button type="button" id="clear" class="danger-item" role="menuitem">Tüm pozları sil</button>
+          </div>
+        </details>
+        <input class="hidden" id="sequence-file" type="file" accept=".json,application/json" aria-label="Yüklenecek hareket dizisi JSON dosyası">
+      </div>
+      <div class="steps" id="steps"></div>
+    </section>
+  </div>
+
+  <aside class="panel side-col" aria-labelledby="joints-title">
+    <div class="panel-head">
+      <div><h2 id="joints-title">Eklemler</h2><span class="sub">Tabandan ağıza doğru</span></div>
+      <details class="pop" id="speed-pop">
+        <summary class="btn" title="Eksen hızları"><svg viewBox="0 0 16 16"><path d="M2.5 11a5.5 5.5 0 1 1 11 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8 11l3-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Hızlar</summary>
+        <div class="pop-body down"><div class="speed-grid" id="speeds"></div></div>
+      </details>
+    </div>
+    <div class="joint-list" id="joints"></div>
+    <div class="joint-actions">
+      <button class="btn" id="home">Başlangıç pozu</button>
+      <button class="btn" id="stop" disabled>Hareketi durdur</button>
+      <button class="btn danger" id="estop" disabled style="grid-column:1/-1">Acil durdur (yazılımsal)</button>
+    </div>
+  </aside>
+</main>
+</div>
+
+<div class="toast is-hidden" id="notice" role="status" aria-live="polite"></div>
+
+<script src="assets/vendor/three.min.js"></script>
+<script src="assets/arm-3d.js?v=6"></script>
+<script>
+(() => {
+  const specs = [
+    {id:1,name:'Ağız',tag:'AĞIZ',pin:'D2',home:67,min:0,max:180},
+    {id:2,name:'Ağız döndüren',tag:'AĞIZ DÖNDÜREN',pin:'D3',home:105,min:35,max:144},
+    {id:3,name:'Kafa',tag:'KAFA',pin:'D4',home:65,min:0,max:180},
+    {id:4,name:'Gövde ileri geri',tag:'GÖVDE İLERİ GERİ',pin:'D5',home:66,min:0,max:180},
+    {id:5,name:'Eklemli sol kol',tag:'EKLEMLİ SOL KOL',pin:'D6',home:97,min:0,max:180},
+    {id:6,name:'Taban dönüşü',tag:'TABAN DÖNÜŞÜ',pin:'D7',home:82,min:0,max:151},
+    {id:7,name:'Omuz sağ motor',tag:'OMUZ SAĞ',pin:'D8',home:90,min:47,max:100},
+    {id:8,name:'Omuz sol motor',tag:'OMUZ SOL',pin:'D9',home:90,min:47,max:100}
+  ];
+  // Arayüzde tabandan ağıza; A7 ve A8 tek "Omuz" kontrolü
+  const UI_ORDER = [6,7,4,5,3,2,1];
+  const UI_NAME = {7:'Omuz', 6:'Taban dönüşü'};
+  const UI_ID = {7:'A7 + A8'};
+  const joints = specs.map(s => ({...s, angle:s.home, speed:60}));
+  const $ = id => document.getElementById(id);
+  const encoder = new TextEncoder();
+  let port=null, writer=null, reader=null, readTask=null, writeQueue=Promise.resolve();
+  let rx='', completion=null, playing=false, stopRequested=false, lastManualAt=Array(8).fill(0);
+  let activeAxis=0, arm=null, toastTimer=null;
+
+  let sequence=JSON.parse(localStorage.getItem('arm-studio-sequence')||'[]');
+  const axisMapVersion=Number(localStorage.getItem('arm-studio-axis-map'))||1;
+  if(axisMapVersion<3&&Array.isArray(sequence)){
+    sequence=sequence.map(step=>{if(!step||!Array.isArray(step.angles)||step.angles.length!==8)return step;const old=step.angles,next=[...old],oldClaw=(Number(old[6])+Number(old[7]))/2,oldShoulder=Math.max(47,Math.min(131,Number(old[1])));next[1]=Number.isFinite(oldClaw)?oldClaw:105;next[6]=next[7]=Number.isFinite(oldShoulder)?oldShoulder:90;return{...step,angles:next}});
+    localStorage.setItem('arm-studio-sequence',JSON.stringify(sequence));localStorage.setItem('arm-studio-axis-map','3');
+  }
+
+  const escapeHtml = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uiName = id => UI_NAME[id] || joints[id-1].name;
+  const uiId = id => UI_ID[id] || 'A'+id;
+
+  function notice(message,kind=''){
+    const el=$('notice');el.textContent=message;el.className='toast '+kind;
+    clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add('is-hidden'),kind==='error'?7000:3200);
+  }
+  function setStatus(message,online=false){$('status').lastElementChild.textContent=message;$('status').classList.toggle('online',online);}
+  function setLive(live){$('live-chip').classList.toggle('live',live);$('live-text').textContent=live?'Arduino canlı':'Yerel ön izleme';}
+
+  /* ---------- 3D ---------- */
+  // Gerçek kol parçaları (~13 MB) sayfa açıldıktan sonra yüklenir; kontroller bu sırada kullanılabilir.
+  function viewerMessage(html){const old=$('viewer-msg');if(old)old.remove();if(html)$('viewer').insertAdjacentHTML('beforeend',`<div class="viewer-fallback" id="viewer-msg"><div>${html}</div></div>`)}
+  function init3D(){
+    try{arm=window.Arm3D.create($('viewer'),{onPick:id=>{selectAxis(id,true)}});viewerMessage('');renderArm();if(activeAxis)arm.highlight(activeAxis)}
+    catch(e){viewerMessage(`<strong>3D ön izleme açılamadı.</strong><br>${escapeHtml(e.message)}. Eklem kontrolleri ve Arduino bağlantısı yine çalışır.`)}
+  }
+  viewerMessage('<span class="loader"></span>Kol parçaları yükleniyor…');
+  const modelScript=document.createElement('script');
+  modelScript.src='assets/arm-model-data.js?v=1';
+  modelScript.onload=()=>setTimeout(init3D,0);
+  modelScript.onerror=()=>viewerMessage('<strong>Kol parçaları yüklenemedi.</strong><br>assets/arm-model-data.js dosyası eksik olabilir.');
+  document.body.appendChild(modelScript);
+  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
+    arm&&arm.setView(b.dataset.view);
+    document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  }));
+
+  /* ---------- Eklem kontrolleri ---------- */
+  function renderJoints(){
+    $('joints').innerHTML=UI_ORDER.map(id=>{const s=joints[id-1];return `
+      <article class="joint" data-axis="${id}" title="${uiName(id)}: ${s.min}°–${s.max}°, başlangıç ${s.home}°">
+        <div class="joint-head">
+          <label class="joint-name" for="slider-${id}">${uiName(id)}</label><span class="joint-id">${uiId(id)}</span>
+          <span class="joint-value"><input id="num-${id}" type="number" min="${s.min}" max="${s.max}" value="${s.angle}" aria-label="${uiName(id)} açısı, derece"><span>°</span></span>
+        </div>
+        <div class="joint-row">
+          <button type="button" class="step-btn" data-nudge="-1" data-id="${id}" aria-label="${uiName(id)} 1 derece azalt">−</button>
+          <input type="range" id="slider-${id}" min="${s.min}" max="${s.max}" value="${s.angle}" aria-label="${uiName(id)}">
+          <button type="button" class="step-btn" data-nudge="1" data-id="${id}" aria-label="${uiName(id)} 1 derece artır">+</button>
+        </div>
+      </article>`}).join('');
+    $('speeds').innerHTML=UI_ORDER.map(id=>`<label for="speed-${id}">${uiName(id)} <span class="joint-id">${uiId(id)}</span></label><span><input id="speed-${id}" type="number" min="5" max="360" value="${joints[id-1].speed}"> °/sn</span>`).join('');
+    UI_ORDER.forEach(id=>{
+      const slider=$('slider-'+id), num=$('num-'+id), row=slider.closest('.joint');
+      slider.addEventListener('input',e=>{lastManualAt[id-1]=performance.now();setAngle(id,Number(e.target.value),true)});
+      num.addEventListener('change',e=>{const v=Number(e.target.value);if(Number.isFinite(v))setAngle(id,v,true);else syncControls(id)});
+      row.addEventListener('focusin',()=>selectAxis(id));
+      row.addEventListener('pointerdown',()=>selectAxis(id));
+      $('speed-'+id).addEventListener('change',e=>{
+        const s=joints[id-1];s.speed=Math.max(5,Math.min(360,Number(e.target.value)||60));e.target.value=s.speed;
+        if(id===7){joints[6].speed=joints[7].speed=s.speed;send(`SPD7:${s.speed}`)}else send(`SPD${id}:${s.speed}`);
+      });
+    });
+    $('joints').querySelectorAll('[data-nudge]').forEach(b=>{
+      let hold=null;
+      const nudge=()=>{const id=Number(b.dataset.id);lastManualAt[id-1]=performance.now();setAngle(id,joints[id-1].angle+Number(b.dataset.nudge),true)};
+      b.addEventListener('pointerdown',e=>{e.preventDefault();nudge();hold=setTimeout(function rep(){nudge();hold=setTimeout(rep,70)},380)});
+      ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>clearTimeout(hold)));
+      b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nudge()}});
+    });
+  }
+  function syncControls(id){
+    const s=joints[id-1],slider=$('slider-'+id);if(!slider)return;
+    if(document.activeElement!==$('num-'+id))$('num-'+id).value=s.angle;
+    slider.value=s.angle;slider.style.setProperty('--p',((s.angle-s.min)/(s.max-s.min)*100)+'%');
+    if(activeAxis===id)$('focus-angle').textContent=s.angle+'°';
+  }
+  function selectAxis(id,fromModel=false){
+    if(id===8)id=7;if(!id)return;activeAxis=id;
+    document.querySelectorAll('.joint').forEach(el=>el.classList.toggle('active',Number(el.dataset.axis)===id));
+    $('focus-key').textContent=uiId(id);$('focus-name').textContent=uiName(id);$('focus-angle').textContent=joints[id-1].angle+'°';
+    arm&&arm.highlight(id);
+    if(fromModel){const row=document.querySelector(`.joint[data-axis="${id}"]`);row.scrollIntoView({block:'nearest',behavior:'smooth'});$('slider-'+id).focus({preventScroll:true})}
+  }
+  function renderArm(){arm&&arm.setAngles(joints.map(s=>s.angle))}
+  function setAngle(id,value,transmit){
+    const s=joints[id-1],angle=Math.max(s.min,Math.min(s.max,Math.round(value)));
+    if(id===7||id===8){[joints[6],joints[7]].forEach(j=>{j.angle=angle;lastManualAt[j.id-1]=performance.now()});syncControls(7)}
+    else{s.angle=angle;syncControls(id)}
+    renderArm();
+    if(transmit)send(`S${id===8?7:id}:${angle}`);
+  }
+  function applyAngles(angles){angles.forEach((a,j)=>{if(j!==7)setAngle(j+1,a,false)})}
+  function applyTelemetry(line){
+    const values=line.slice(4).split(',').map(Number);if(values.length!==joints.length||values.some(v=>!Number.isFinite(v)))return;
+    values[6]=values[7]=(values[6]+values[7])/2;
+    values.forEach((value,i)=>{const s=joints[i];if(performance.now()-lastManualAt[i]<=700)return;s.angle=Math.max(s.min,Math.min(s.max,Math.round(value)))});
+    UI_ORDER.forEach(syncControls);renderArm();setLive(true);
+  }
+
+  /* ---------- Seri bağlantı ---------- */
+  function send(command){if(!writer)return Promise.resolve();const bytes=encoder.encode(command+'\n');writeQueue=writeQueue.then(()=>writer?writer.write(bytes):undefined).catch(err=>notice('Seri bağlantı hatası: '+err.message,'error'));return writeQueue;}
+  function onLine(line){line=line.trim();if(line.startsWith('POS:')){applyTelemetry(line);return;}if(line==='DONE'&&completion){clearTimeout(completion.timer);completion.resolve();completion=null;}else if(line.startsWith('ERR'))notice('Arduino komutu reddetti: '+line,'error');}
+  async function readLoop(){const dec=new TextDecoder();try{while(port&&reader){const {value,done}=await reader.read();if(done)break;rx+=dec.decode(value,{stream:true});let at;while((at=rx.indexOf('\n'))>=0){onLine(rx.slice(0,at));rx=rx.slice(at+1);}}}catch(e){if(port)notice('Seri okuma hatası: '+e.message,'error');}}
+  function waitDone(timeout=120000){return new Promise((resolve,reject)=>{completion={resolve,reject,timer:setTimeout(()=>{completion=null;reject(new Error('Arduino hareketi zamanında tamamlamadı.'))},timeout)}})}
+  async function movePose(angles){const done=waitDone();await send('A:'+angles.join(','));await done;}
+
+  $('connect').addEventListener('click',async()=>{
+    if(!window.isSecureContext||!('serial'in navigator)){notice('Arduino bağlantısı için Chrome veya Edge ile sayfayı HTTPS ya da localhost üzerinden aç. 3D ön izleme bu haliyle de çalışır.','error');return;}
+    try{port=await navigator.serial.requestPort();await port.open({baudRate:115200});writer=port.writable.getWriter();reader=port.readable.getReader();readTask=readLoop();
+      $('connect').classList.add('hidden');$('disconnect').classList.remove('hidden');$('stop').disabled=false;$('estop').disabled=false;setStatus('Arduino bağlı',true);
+      await send('TELEM:1');for(const s of joints)await send(`SPD${s.id}:${s.speed}`);await movePose(joints.map(s=>s.angle));notice('Bağlantı hazır. Kol ekrandaki pozda.','good');}
+    catch(e){notice('Bağlantı kurulamadı: '+e.message,'error');if(port)await disconnect();}
+  });
+  async function disconnect(){try{if(writer)await send('TELEM:0');if(completion){clearTimeout(completion.timer);completion.reject(new Error('Bağlantı kesildi'));completion=null;}if(reader){await reader.cancel();reader.releaseLock();reader=null;}if(writer){await writeQueue;writer.releaseLock();writer=null;}if(port){await port.close();port=null;}}catch(e){notice('Bağlantı kapatma hatası: '+e.message,'error')}finally{$('connect').classList.remove('hidden');$('disconnect').classList.add('hidden');$('stop').disabled=true;$('estop').disabled=true;setStatus('Bağlı değil');setLive(false);}}
+  $('disconnect').addEventListener('click',disconnect);
+  $('home').addEventListener('click',async()=>{joints.forEach(s=>setAngle(s.id,s.home,false));if(writer){try{await movePose(joints.map(s=>s.angle));notice('Başlangıç pozuna ulaşıldı.','good')}catch(e){notice(e.message,'error')}}});
+  $('stop').addEventListener('click',()=>send('STOP'));
+  $('estop').addEventListener('click',()=>{stopRequested=true;send('ESTOP');notice('Acil durdurma komutu gönderildi.','error')});
+
+  /* ---------- Hareket dizisi ---------- */
+  function saveSequence(){localStorage.setItem('arm-studio-sequence',JSON.stringify(sequence));localStorage.setItem('arm-studio-axis-map','3');renderSteps();}
+  function renderSteps(playingIndex=-1){
+    $('step-count').textContent=sequence.length?`${sequence.length} poz · soldan sağa oynatılır`:'Henüz poz yok';
+    $('steps').innerHTML=sequence.length?sequence.map((step,i)=>`<article class="step${i===playingIndex?' playing':''}">
+        <div class="step-top"><span class="step-num">${i+1}</span><input class="step-name" data-index="${i}" value="${escapeHtml(step.name||'Poz '+(i+1))}" maxlength="48" aria-label="${i+1}. pozun adı"></div>
+        <div class="step-angles">${UI_ORDER.map(id=>`${id===7?'Omuz':uiName(id)} ${step.angles[id-1]}°`).join(' · ')}</div>
+        <div class="step-controls">
+          <button class="icon-btn" data-action="go" data-index="${i}" title="Bu poza git" aria-label="${i+1}. poza git"><svg><use href="#i-go"/></svg></button>
+          <button class="icon-btn" data-action="update" data-index="${i}" title="Şu anki pozla güncelle" aria-label="${i+1}. pozu şu anki pozla güncelle"><svg><use href="#i-sync"/></svg></button>
+          <button class="icon-btn" data-action="up" data-index="${i}" title="Sola taşı" aria-label="Öne taşı" ${i===0?'disabled':''}><svg style="transform:rotate(-90deg)"><use href="#i-up"/></svg></button>
+          <button class="icon-btn" data-action="down" data-index="${i}" title="Sağa taşı" aria-label="Arkaya taşı" ${i===sequence.length-1?'disabled':''}><svg style="transform:rotate(-90deg)"><use href="#i-down"/></svg></button>
+          <button class="icon-btn remove" data-action="delete" data-index="${i}" title="Sil" aria-label="${i+1}. pozu sil"><svg><use href="#i-trash"/></svg></button>
+        </div></article>`).join(''):'<div class="empty"><strong>Dizide henüz poz yok.</strong> Eklemleri ayarla, sonra “Pozu kaydet” ile ilk adımı ekle.</div>';
+    if(playingIndex>=0){const card=$('steps').children[playingIndex];card&&card.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
+    $('steps').querySelectorAll('.step-name').forEach(inp=>inp.addEventListener('change',()=>{const i=Number(inp.dataset.index);sequence[i].name=inp.value.trim().slice(0,48)||'Poz '+(i+1);saveSequence()}));
+    $('steps').querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const i=Number(btn.dataset.index),action=btn.dataset.action;
+      if(action==='go'){applyAngles(sequence[i].angles);if(writer&&!playing){try{await movePose(sequence[i].angles)}catch(e){notice(e.message,'error')}}return}
+      if(action==='update'){sequence[i].angles=joints.map(s=>s.angle);notice(`${sequence[i].name} şu anki pozla güncellendi.`,'good')}
+      if(action==='delete')sequence.splice(i,1);
+      if(action==='up'&&i>0)[sequence[i-1],sequence[i]]=[sequence[i],sequence[i-1]];
+      if(action==='down'&&i<sequence.length-1)[sequence[i+1],sequence[i]]=[sequence[i],sequence[i+1]];
+      saveSequence();
+    }));
+    $('play').disabled=!sequence.length||playing;
+  }
+  $('record').addEventListener('click',()=>{sequence.push({name:'Poz '+(sequence.length+1),angles:joints.map(s=>s.angle)});saveSequence();notice(`Poz ${sequence.length} kaydedildi.`,'good');const list=$('steps');list.scrollLeft=list.scrollWidth});
+  $('play').addEventListener('click',async()=>{
+    if(!writer){notice('Diziyi oynatmak için önce Arduino’ya bağlan.','error');return;}
+    playing=true;stopRequested=false;$('play').disabled=true;$('stop-play').disabled=false;
+    try{for(let i=0;i<sequence.length;i++){if(stopRequested)break;const step=sequence[i];renderSteps(i);applyAngles(step.angles);await movePose(step.angles);const wait=Math.max(0,Math.min(10000,Number($('wait').value)||0));if(wait)await new Promise(r=>setTimeout(r,wait));}
+      notice(stopRequested?'Dizi durduruldu.':'Hareket dizisi tamamlandı.',stopRequested?'':'good');}
+    catch(e){notice(e.message,'error');}
+    finally{playing=false;$('stop-play').disabled=true;renderSteps();}
+  });
+  $('stop-play').addEventListener('click',()=>{stopRequested=true;send('STOP')});
+
+  /* ---------- JSON ---------- */
+  const closeMenu=()=>$('file-menu').removeAttribute('open');
+  document.addEventListener('click',e=>{document.querySelectorAll('details.pop[open]').forEach(d=>{if(!d.contains(e.target))d.removeAttribute('open')})});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('details.pop[open]').forEach(d=>d.removeAttribute('open'))});
+  function exportSequence(){
+    closeMenu();
+    if(!sequence.length){notice('Kaydetmek için önce en az bir poz ekle.','error');return;}
+    const payload={format:'arm-studio-sequence',version:2,createdAt:new Date().toISOString(),waitMs:Math.max(0,Math.min(10000,Number($('wait').value)||0)),axes:joints.map(({id,name,tag,pin,min,max})=>({id,name,tag,pin,min,max})),sequence};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='arm-studio-hareket-serisi.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notice(`${sequence.length} poz JSON dosyasına kaydedildi.`,'good');
+  }
+  function parseSequenceFile(text){
+    const data=JSON.parse(text);if(data?.format&&data.format!=='arm-studio-sequence')throw new Error('Bu dosya ARM Studio hareket dizisi biçiminde değil.');
+    let legacyAxisMap=false;if(!Array.isArray(data)&&data.axes!==undefined){if(!Array.isArray(data.axes)||data.axes.length!==joints.length)throw new Error('JSON dosyasındaki eklem sırası bu robot kol ile eşleşmiyor.');const currentMap=data.axes.every((axis,i)=>axis.id===joints[i].id&&axis.tag===joints[i].tag);legacyAxisMap=!currentMap&&data.axes[1]?.tag==='OMUZ'&&data.axes[6]?.tag==='SOL'&&data.axes[7]?.tag==='SAĞ';if(!currentMap&&!legacyAxisMap)throw new Error('JSON dosyasındaki eklem sırası bu robot kol ile eşleşmiyor.')}
+    const rows=Array.isArray(data)?data:(data?.sequence??data?.poses??data?.steps);if(!Array.isArray(rows)||rows.length<1)throw new Error('Dosyada yüklenecek bir poz listesi bulunamadı.');if(rows.length>300)throw new Error('Tek dosyada en fazla 300 poz yüklenebilir.');
+    const next=rows.map((row,index)=>{let angles=Array.isArray(row)?row:(row?.angles??row?.pose??row?.values);if(!Array.isArray(angles)||angles.length!==joints.length)throw new Error(`${index+1}. poz tam 8 açı içermeli (A1–A8).`);if(legacyAxisMap){if(angles.some(v=>typeof v!=='number'||!Number.isFinite(v)))throw new Error(`${index+1}. pozun açıları sayı olmalı.`);const old=angles;angles=[...old];angles[1]=(old[6]+old[7])/2;angles[6]=angles[7]=Math.max(47,Math.min(131,old[1]))}const normalized=angles.map((value,axis)=>{if(typeof value!=='number'||!Number.isFinite(value))throw new Error(`${index+1}. pozun A${axis+1} değeri sayı olmalı.`);if(value<joints[axis].min||value>joints[axis].max)throw new Error(`${index+1}. poz, ${joints[axis].name} için izin verilen ${joints[axis].min}°–${joints[axis].max}° aralığının dışında.`);return Math.round(value)});if(normalized[6]!==normalized[7])throw new Error(`${index+1}. pozda Omuz sağ motor (A7) ile Omuz sol motor (A8) aynı açıda olmalı.`);const name=Array.isArray(row)?`Poz ${index+1}`:String(row.name||`Poz ${index+1}`).trim().slice(0,48);return{name:name||`Poz ${index+1}`,angles:normalized}});
+    let waitMs=null;if(!Array.isArray(data)&&data.waitMs!==undefined){if(!Number.isInteger(data.waitMs)||data.waitMs<0||data.waitMs>10000)throw new Error('waitMs değeri 0–10000 arasında tam sayı olmalı.');waitMs=data.waitMs}return{sequence:next,waitMs};
+  }
+  $('export-json').addEventListener('click',exportSequence);
+  $('import-json').addEventListener('click',()=>{closeMenu();if(playing){notice('Dosya yüklemek için önce diziyi durdur.','error');return;}if(sequence.length&&!confirm('Yüklenen dosya mevcut dizinin yerini alacak. Devam edilsin mi?'))return;$('sequence-file').click()});
+  $('sequence-file').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{if(playing)throw new Error('Yüklemeden önce diziyi durdur.');if(file.size>512*1024)throw new Error('JSON dosyası 512 KB sınırını aşamaz.');const imported=parseSequenceFile(await file.text());sequence=imported.sequence;if(imported.waitMs!==null)$('wait').value=imported.waitMs;saveSequence();notice(`${sequence.length} poz yüklendi.`,'good')}catch(error){notice('JSON yüklenemedi: '+error.message,'error')}finally{event.target.value=''}});
+  $('clear').addEventListener('click',()=>{closeMenu();if(!sequence.length)return;if(!confirm(`${sequence.length} pozun hepsi silinecek. Emin misin?`))return;sequence=[];saveSequence();notice('Hareket dizisi silindi.')});
+
+  renderJoints();UI_ORDER.forEach(syncControls);renderSteps();renderArm();
+})();
+</script>
+</body>
+</html>
