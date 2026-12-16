@@ -1,0 +1,4 @@
+# Derlenmiş exe GitHub'ın 100 MB sınırını aşıyor; GitHub Releases'e yüklenir
+releases/**/*.exe
+*.exe
+node_modules/

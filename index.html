@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1c1e22">
-  <title>ARM Studio | Robot Kol Kontrolü</title>
+  <title>Kinetik | Robot Kol Kontrolü</title>
   <link rel="stylesheet" href="assets/app.css?v=6">
 </head>
 <body>
@@ -23,7 +23,7 @@
 <header class="topbar">
   <div class="brand">
     <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#2d3137"/><path d="M8 27h18M17 27v-4" stroke="#e2412c" stroke-width="3" stroke-linecap="round"/><path d="M17 23l-3-9 7-5" fill="none" stroke="#ecebe7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="6" width="8" height="4.5" rx="1.2" fill="#ecebe7"/></svg>
-    <div><h1>ARM Studio</h1><p>8 servolu robot kol · poz ve hareket kontrolü</p></div>
+    <div><h1>Kinetik</h1><p>8 servolu robot kol · poz ve hareket kontrolü · v1.0.0</p></div>
   </div>
   <div class="connection">
     <details class="pop" id="safety-pop">
@@ -287,11 +287,11 @@
   function exportSequence(){
     closeMenu();
     if(!sequence.length){notice('Kaydetmek için önce en az bir poz ekle.','error');return;}
-    const payload={format:'arm-studio-sequence',version:2,createdAt:new Date().toISOString(),waitMs:Math.max(0,Math.min(10000,Number($('wait').value)||0)),axes:joints.map(({id,name,tag,pin,min,max})=>({id,name,tag,pin,min,max})),sequence};
-    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='arm-studio-hareket-serisi.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notice(`${sequence.length} poz JSON dosyasına kaydedildi.`,'good');
+    const payload={format:'kinetik-sequence',version:2,createdAt:new Date().toISOString(),waitMs:Math.max(0,Math.min(10000,Number($('wait').value)||0)),axes:joints.map(({id,name,tag,pin,min,max})=>({id,name,tag,pin,min,max})),sequence};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='kinetik-hareket-serisi.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notice(`${sequence.length} poz JSON dosyasına kaydedildi.`,'good');
   }
   function parseSequenceFile(text){
-    const data=JSON.parse(text);if(data?.format&&data.format!=='arm-studio-sequence')throw new Error('Bu dosya ARM Studio hareket dizisi biçiminde değil.');
+    const data=JSON.parse(text);if(data?.format&&data.format!=='kinetik-sequence'&&data.format!=='arm-studio-sequence')throw new Error('Bu dosya Kinetik hareket dizisi biçiminde değil.');
     let legacyAxisMap=false;if(!Array.isArray(data)&&data.axes!==undefined){if(!Array.isArray(data.axes)||data.axes.length!==joints.length)throw new Error('JSON dosyasındaki eklem sırası bu robot kol ile eşleşmiyor.');const currentMap=data.axes.every((axis,i)=>axis.id===joints[i].id&&axis.tag===joints[i].tag);legacyAxisMap=!currentMap&&data.axes[1]?.tag==='OMUZ'&&data.axes[6]?.tag==='SOL'&&data.axes[7]?.tag==='SAĞ';if(!currentMap&&!legacyAxisMap)throw new Error('JSON dosyasındaki eklem sırası bu robot kol ile eşleşmiyor.')}
     const rows=Array.isArray(data)?data:(data?.sequence??data?.poses??data?.steps);if(!Array.isArray(rows)||rows.length<1)throw new Error('Dosyada yüklenecek bir poz listesi bulunamadı.');if(rows.length>300)throw new Error('Tek dosyada en fazla 300 poz yüklenebilir.');
     const next=rows.map((row,index)=>{let angles=Array.isArray(row)?row:(row?.angles??row?.pose??row?.values);if(!Array.isArray(angles)||angles.length!==joints.length)throw new Error(`${index+1}. poz tam 8 açı içermeli (A1–A8).`);if(legacyAxisMap){if(angles.some(v=>typeof v!=='number'||!Number.isFinite(v)))throw new Error(`${index+1}. pozun açıları sayı olmalı.`);const old=angles;angles=[...old];angles[1]=(old[6]+old[7])/2;angles[6]=angles[7]=Math.max(47,Math.min(131,old[1]))}const normalized=angles.map((value,axis)=>{if(typeof value!=='number'||!Number.isFinite(value))throw new Error(`${index+1}. pozun A${axis+1} değeri sayı olmalı.`);if(value<joints[axis].min||value>joints[axis].max)throw new Error(`${index+1}. poz, ${joints[axis].name} için izin verilen ${joints[axis].min}°–${joints[axis].max}° aralığının dışında.`);return Math.round(value)});if(normalized[6]!==normalized[7])throw new Error(`${index+1}. pozda Omuz sağ motor (A7) ile Omuz sol motor (A8) aynı açıda olmalı.`);const name=Array.isArray(row)?`Poz ${index+1}`:String(row.name||`Poz ${index+1}`).trim().slice(0,48);return{name:name||`Poz ${index+1}`,angles:normalized}});

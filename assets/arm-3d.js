@@ -1,4 +1,4 @@
-/* ARM Studio · gerçek kol parçalarıyla 3D ön izleme
+/* Kinetik · gerçek kol parçalarıyla 3D ön izleme
    Parçalar assets/3DTasarim klasöründeki STL dosyalarından gelir (assets/arm-model-data.js).
    STL'ler montaj koordinatındadır: birim mm, Y yukarı, ağız +Z yönüne bakar, kol dik durur.
 
@@ -313,5 +313,5 @@
     };
   }
 
-  window.Arm3D = { create, RIG };
+  window.Arm3D = { create, RIG, COLORS };
 })();

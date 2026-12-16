@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- README görselleri için parça çizici. Örnek:
+     parts.html?parts=Fixed%20base,Support%20Leg_1&theta=0.8&phi=1.1&w=1200&h=800 -->
+<meta charset="utf-8">
+<style>html,body{margin:0;height:100%;background:radial-gradient(ellipse 80% 75% at 50% 40%,#f6f5f2,#dcd9d3)}#v{position:absolute;inset:0}canvas{width:100%!important;height:100%!important;display:block}</style>
+<div id="v"></div>
+<script src="../../assets/vendor/three.min.js"></script>
+<script src="../../assets/arm-model-data.js"></script>
+<script src="../../assets/arm-3d.js"></script>
+<script>
+(() => {
+  const T = THREE, q = new URLSearchParams(location.search);
+  const names = (q.get('parts') || '').split(',').map(s => s.trim()).filter(Boolean);
+  const theta = Number(q.get('theta') || 0.8), phi = Number(q.get('phi') || 1.15), pad = Number(q.get('pad') || 0.82), W = Number(q.get('w') || 900), H = Number(q.get('h') || 650);
+  const el = document.getElementById('v');
+  const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1); r.setSize(W, H, false);
+  r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping;
+  r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+  el.appendChild(r.domElement);
+  const scene = new T.Scene();
+  scene.add(new T.HemisphereLight(0xffffff, 0x8a7f72, 1.2));
+  const key = new T.DirectionalLight(0xfff6ea, 2.3); key.position.set(1, 2, 1.4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; scene.add(key); scene.add(key.target);
+  const rim = new T.DirectionalLight(0xdfe8ff, 1.3); rim.position.set(-1.4, 1.2, -1.2); scene.add(rim);
+  const fill = new T.DirectionalLight(0xffffff, 0.5); fill.position.set(-0.5, 0.4, 1.8); scene.add(fill);
+  const pal = { white: 0xf0eee8, black: 0x1f2125, red: 0xe2412c, carbon: 0x2a2b2f };
+  const dec = (b, Ty) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Ty(u.buffer); };
+  const group = new T.Group(); scene.add(group);
+  names.forEach(n => {
+    const d = ARM_MODEL_PARTS[n]; if (!d) { console.warn('yok', n); return; }
+    const qv = dec(d.p, Int16Array), pos = new Float32Array(qv.length);
+    for (let i = 0; i < qv.length; i++) { const k = i % 3; pos[i] = d.min[k] + (qv[i] + 32768) / 65535 * d.size[k]; }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new T.BufferAttribute(dec(d.n, Int8Array), 3, true));
+    g.setIndex(new T.BufferAttribute(dec(d.i, d.i32 ? Uint32Array : Uint16Array), 1));
+    const kind = (Arm3D.COLORS || {})[n] || 'white';
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: pal[kind], roughness: kind === 'black' ? 0.6 : 0.5 }));
+    m.castShadow = m.receiveShadow = true; group.add(m);
+  });
+  const box = new T.Box3().setFromObject(group), c = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3());
+  const radius = size.length() / 2;
+  const floor = new T.Mesh(new T.PlaneGeometry(radius * 8, radius * 8), new T.ShadowMaterial({ opacity: 0.18 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = box.min.y - 0.5; floor.receiveShadow = true; scene.add(floor);
+  const sc = key.shadow.camera; sc.left = sc.bottom = -radius * 1.5; sc.right = sc.top = radius * 1.5; sc.near = 1; sc.far = radius * 10;
+  key.position.set(c.x + radius * 1.5, c.y + radius * 3, c.z + radius * 2); key.target.position.copy(c);
+  const cam = new T.PerspectiveCamera(30, W / H, radius / 50, radius * 50);
+  const vf = 30 * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect);
+  const fit = radius / Math.sin(Math.min(vf, hf) / 2) * pad;
+  cam.position.set(c.x + fit * Math.sin(phi) * Math.sin(theta), c.y + fit * Math.cos(phi), c.z + fit * Math.sin(phi) * Math.cos(theta));
+  cam.lookAt(c); r.render(scene, cam);
+})();
+</script>

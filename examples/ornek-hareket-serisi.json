@@ -1,5 +1,5 @@
 {
-  "format": "arm-studio-sequence",
+  "format": "kinetik-sequence",
   "version": 1,
   "waitMs": 400,
   "sequence": [
